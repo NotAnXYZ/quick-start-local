@@ -1,0 +1,11 @@
+# Docker related
+docker-compose/*/data
+docker-compose/*/logs
+docker-compose/*/conf
+!docker-compose/*/conf/.keep
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.iml
