@@ -1,0 +1,90 @@
+services:
+  namenode:
+    image: apache/hadoop:3
+    platform: linux/amd64
+    container_name: hadoop-namenode
+    hostname: namenode
+    restart: always
+    environment:
+      HADOOP_HOME: /opt/hadoop
+      ENSURE_NAMENODE_DIR: /hadoop/dfs/name
+    ports:
+      - "9870:9870"   # NameNode Web UI
+      - "9000:9000"   # HDFS
+    volumes:
+      - ./data/namenode:/hadoop/dfs/name
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./logs/namenode:/opt/hadoop/logs
+    command: bash -c "if [ ! -f /hadoop/dfs/name/current/VERSION ]; then hdfs namenode -format -force; fi && hdfs namenode"
+    networks:
+      - hadoop-net
+
+  datanode:
+    image: apache/hadoop:3
+    platform: linux/amd64
+    container_name: hadoop-datanode
+    hostname: datanode
+    restart: always
+    environment:
+      HADOOP_HOME: /opt/hadoop
+    ports:
+      - "9864:9864"   # DataNode Web UI
+    volumes:
+      - ./data/datanode:/hadoop/dfs/data
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./logs/datanode:/opt/hadoop/logs
+    command: hdfs datanode
+    depends_on:
+      - namenode
+    networks:
+      - hadoop-net
+
+  resourcemanager:
+    image: apache/hadoop:3
+    platform: linux/amd64
+    container_name: hadoop-resourcemanager
+    hostname: resourcemanager
+    restart: always
+    environment:
+      HADOOP_HOME: /opt/hadoop
+    ports:
+      - "8088:8088"   # ResourceManager Web UI
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml
+      - ./logs/resourcemanager:/opt/hadoop/logs
+    command: yarn resourcemanager
+    depends_on:
+      - namenode
+    networks:
+      - hadoop-net
+
+  nodemanager:
+    image: apache/hadoop:3
+    platform: linux/amd64
+    container_name: hadoop-nodemanager
+    hostname: nodemanager
+    restart: always
+    environment:
+      HADOOP_HOME: /opt/hadoop
+    ports:
+      - "8042:8042"   # NodeManager Web UI
+    volumes:
+      - ./config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - ./config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml
+      - ./config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml
+      - ./logs/nodemanager:/opt/hadoop/logs
+    command: yarn nodemanager
+    depends_on:
+      - resourcemanager
+    networks:
+      - hadoop-net
+
+networks:
+  hadoop-net:
+    driver: bridge
